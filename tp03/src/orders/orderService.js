@@ -34,19 +34,24 @@ function createOrderService({ paymentGateway, orderRepository, mailer }) {
     const rawTotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const total = Math.round(rawTotal * 100) / 100;
 
-    const order = await orderRepository.save({
-      customerEmail,
-      items,
-      total,
-      status: 'confirmed',
-    });
+
 
     const payment = await paymentGateway.charge({ amount: total, email: customerEmail });
     if (!payment.ok) {
       throw new Error('Paiement refusé');
     }
+  const order = await orderRepository.save({
+      customerEmail,
+      items,
+      total,
+      status: 'confirmed',
+    });
+    try  {
+          await mailer.send(customerEmail, `Commande ${order.id} confirmée`);
 
-    await mailer.send(customerEmail, `Commande ${order.id} confirmée`);
+    } catch {
+      console.log('email en panne')
+    }
 
     return order;
   }
